@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-Based Financial Budget Planner Report</title>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; background: #f8fafc; margin: 0; padding: 32px; }
+    .container { max-width: 960px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 32px; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06); }
+    h1 { margin: 0 0 6px; font-size: 26px; color: #1e1b4b; }
+    .subtitle { color: #64748b; margin-bottom: 24px; font-size: 14px; }
+    h2 { margin-top: 28px; margin-bottom: 12px; font-size: 18px; color: #312e81; border-bottom: 2px solid #e0e7ff; padding-bottom: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; }
+    .card .label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+    .card .value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { background: #f1f5f9; font-weight: 600; color: #334155; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #dcfce7; color: #166534; }
+    .audit { font-size: 13px; color: #475569; background: #eef2ff; padding: 10px 14px; border-radius: 10px; margin-bottom: 20px; }
+    ul.advice { padding-left: 18px; line-height: 1.65; }
+    .disclaimer { margin-top: 12px; padding: 10px 14px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; font-size: 13px; color: #92400e; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AI-Based Financial Budget Planner</h1>
+    <div class="subtitle">Automated Cash-Flow Analytics, Forecasting &amp; Zero-Hallucination Advice Report</div>
+
+    <div class="audit">
+      <strong>Data Audit:</strong> 43 rows in &rarr; 0 invalid removed,
+      0 duplicates removed &rarr; <strong>43 clean rows processed</strong>
+    </div>
+
+    <h2>1. Overview</h2>
+    <div class="grid">
+      <div class="card"><div class="label">Total Income</div><div class="value">₹2,10,000</div></div>
+      <div class="card"><div class="label">Total Expenses</div><div class="value">₹97,284</div></div>
+      <div class="card"><div class="label">Net Savings</div><div class="value">₹1,12,716</div></div>
+      <div class="card"><div class="label">Next-Month Budget</div><div class="value">₹24,312</div></div>
+    </div>
+    <p>
+      <strong>50/30/20 Breakdown:</strong>
+      Needs 43.42% (₹91,187) &bull;
+      Wants 2.90% (₹6,097) &bull;
+      Savings 53.67% (₹1,12,716)
+    </p>
+
+    <h2>2. Monthly summary</h2>
+    <table>
+      <thead>
+        <tr><th>Month</th><th class="num">Income</th><th class="num">Expenses</th><th class="num">Savings</th><th class="num">Savings Rate</th><th class="num">Expense MoM</th></tr>
+      </thead>
+      <tbody><tr><td>2026-07</td><td class='num'>₹56,000</td><td class='num'>₹24,349</td><td class='num'>₹31,651</td><td class='num'>56.52%</td><td class='num'>—</td></tr>
+<tr><td>2026-08</td><td class='num'>₹50,000</td><td class='num'>₹23,448</td><td class='num'>₹26,552</td><td class='num'>53.10%</td><td class='num'>-3.70%</td></tr>
+<tr><td>2026-09</td><td class='num'>₹52,000</td><td class='num'>₹23,568</td><td class='num'>₹28,432</td><td class='num'>54.68%</td><td class='num'>+0.51%</td></tr>
+<tr><td>2026-10</td><td class='num'>₹52,000</td><td class='num'>₹25,919</td><td class='num'>₹26,081</td><td class='num'>50.16%</td><td class='num'>+9.98%</td></tr></tbody>
+    </table>
+
+    <h2>3. Expenses by category</h2>
+    <table>
+      <thead>
+        <tr><th>Category</th><th class="num">Amount</th><th class="num">Share</th></tr>
+      </thead>
+      <tbody><tr><td>Housing</td><td class='num'>₹49,500</td><td class='num'>50.88%</td></tr>
+<tr><td>Food</td><td class='num'>₹18,300</td><td class='num'>18.81%</td></tr>
+<tr><td>Education</td><td class='num'>₹8,700</td><td class='num'>8.94%</td></tr>
+<tr><td>Utilities</td><td class='num'>₹7,947</td><td class='num'>8.17%</td></tr>
+<tr><td>Transport</td><td class='num'>₹4,970</td><td class='num'>5.11%</td></tr>
+<tr><td>Other</td><td class='num'>₹3,500</td><td class='num'>3.60%</td></tr>
+<tr><td>Entertainment</td><td class='num'>₹2,597</td><td class='num'>2.67%</td></tr>
+<tr><td>Health</td><td class='num'>₹1,770</td><td class='num'>1.82%</td></tr></tbody>
+    </table>
+
+    <h2>4. Next-month budget</h2>
+    <p>Forecasted via 3-Month Moving Average: <strong>₹24,312</strong> (Category sum: <strong>₹24,313</strong>)</p>
+    <table>
+      <thead>
+        <tr><th>Category</th><th class="num">Allocated Budget</th></tr>
+      </thead>
+      <tbody><tr><td>Housing</td><td class='num'>₹12,500</td></tr>
+<tr><td>Food</td><td class='num'>₹4,450</td></tr>
+<tr><td>Education</td><td class='num'>₹2,067</td></tr>
+<tr><td>Utilities</td><td class='num'>₹1,716</td></tr>
+<tr><td>Transport</td><td class='num'>₹1,357</td></tr>
+<tr><td>Other</td><td class='num'>₹1,167</td></tr>
+<tr><td>Entertainment</td><td class='num'>₹616</td></tr>
+<tr><td>Health</td><td class='num'>₹440</td></tr></tbody>
+    </table>
+    <h3 style="margin-top:18px;font-size:15px;color:#334155;">Rolling-Origin Back-Test Comparison</h3>
+    <table>
+      <thead>
+        <tr><th>Model</th><th class="num">MAE</th><th class="num">MAPE</th></tr>
+      </thead>
+      <tbody><tr><td>Naive</td><td class='num'>₹2,351</td><td class='num'>9.07%</td></tr>
+<tr><td>3-Month Moving Average (Best)</td><td class='num'>₹2,131</td><td class='num'>8.22%</td></tr>
+<tr><td>Linear Trend</td><td class='num'>₹2,912</td><td class='num'>11.23%</td></tr></tbody>
+    </table>
+
+    <h2>5. Advice</h2>
+    <p><span class="badge">100% Number-Verified (Zero Hallucination)</span></p>
+    <ul class="advice"><li>1. Needs &amp; Top Driver: Your essential Needs absorb 43.42% of income (within the 50% benchmark), led by Housing at Rs. 49500 (50.88% of total expenses). Keep next month&#x27;s total spending capped near the Rs. 24311.67 forecast.</li>
+<li>2. Wants Discipline: Discretionary Wants account for 2.9% of income (comfortably below the 30% cap), helping preserve surplus cash flow without squeezing essentials.</li>
+<li>3. Savings Momentum: You achieved a 53.67% savings rate with Rs. 112716 in net savings (exceeding the 20% minimum target); consider automating surplus transfers right after monthly income credits.</li></ul>
+    <div class="disclaimer">Warning / Disclaimer: This AI-assisted breakdown uses historical cash flows for educational budgeting only and does not constitute certified financial advice.</div>
+  </div>
+</body>
+</html>

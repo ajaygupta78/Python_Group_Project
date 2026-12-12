@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-Based Financial Budget Planner</title>
+
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              500: '#6366F1',
+              600: '#4F46E5',
+              700: '#4338CA',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .print-break-inside {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-900 dark:bg-[#0F172A] dark:text-slate-100 transition-colors duration-200 min-h-screen antialiased">
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="no-print sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand & SDG Badges -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#4F46E5] to-indigo-700 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+          <i data-lucide="wallet-cards" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+              AI-Based Financial Budget Planner
+            </h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800">
+              SDG 8
+            </span>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
+              SDG 9
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Explainable Cash-Flow Analytics &bull; ML Forecasting &bull; Zero-Hallucination AI Coach
+          </p>
+        </div>
+      </div>
+
+      <!-- Action Toolbar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-sample" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#4F46E5] hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/20 transition cursor-pointer">
+          <i data-lucide="database" class="w-3.5 h-3.5"></i>
+          <span>Load Sample Data (6 Months)</span>
+        </button>
+
+        <input id="csv-file-input" type="file" accept=".csv" class="hidden" />
+        <button id="btn-upload" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm transition cursor-pointer">
+          <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-[#4F46E5] dark:text-indigo-400"></i>
+          <span>Upload CSV</span>
+        </button>
+
+        <button id="btn-hallucination" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/80 transition cursor-pointer">
+          <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+          <span>Test Hallucination Guard</span>
+        </button>
+
+        <a id="btn-download-html" href="/api/report" download="budget_report.html"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm transition">
+          <i data-lucide="file-down" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i>
+          <span>Download HTML Report</span>
+        </a>
+
+        <button id="btn-print" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm transition cursor-pointer">
+          <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400"></i>
+          <span>Print / Save PDF</span>
+        </button>
+
+        <button id="btn-theme" type="button" aria-label="Toggle Dark Mode"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-sm transition cursor-pointer">
+          <i id="theme-icon-moon" data-lucide="moon" class="w-4 h-4"></i>
+          <i id="theme-icon-sun" data-lucide="sun" class="w-4 h-4 hidden"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Section 2: Data Cleaning & Audit Banner (Module 1 Transparency) -->
+    <section id="audit-banner" class="print-break-inside rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-[#4F46E5] dark:text-indigo-400 flex items-center justify-center">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Module 1 &bull; Data Cleaning &amp; Audit Trail
+          </h2>
+          <p id="audit-summary-text" class="text-sm font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
+            142 &rarr; 132 clean rows
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums">
+          <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+          Rows In: <strong id="audit-rows-in" class="font-bold">142</strong>
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200/60 dark:border-rose-900 tabular-nums">
+          <span class="w-2 h-2 rounded-full bg-[#F43F5E]"></span>
+          Invalid Removed: <strong id="audit-invalid" class="font-bold">5</strong>
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200/60 dark:border-amber-900 tabular-nums">
+          <span class="w-2 h-2 rounded-full bg-[#F59E0B]"></span>
+          Duplicates Removed: <strong id="audit-dupes" class="font-bold">5</strong>
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-900 tabular-nums">
+          <span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
+          Clean Rows Processed: <strong id="audit-rows-out" class="font-bold">132</strong>
+        </span>
+      </div>
+    </section>
+
+    <!-- Section 3: Top 4 KPI Cards -->
+    <section class="print-break-inside grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1: Total Income -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm hover:shadow-md transition-shadow">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Income</span>
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-[#10B981] flex items-center justify-center">
+            <i data-lucide="trending-up" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="kpi-income" class="font-display text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">₹0</div>
+        <div class="mt-2 flex items-center gap-1.5">
+          <span id="kpi-months-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+            6 Months Verified
+          </span>
+        </div>
+      </div>
+
+      <!-- KPI 2: Total Expenses -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm hover:shadow-md transition-shadow">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Expenses</span>
+          <div class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-[#F43F5E] flex items-center justify-center">
+            <i data-lucide="credit-card" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="kpi-expenses" class="font-display text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">₹0</div>
+        <div class="mt-2 flex items-center gap-1.5">
+          <span id="kpi-top-cat-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300">
+            Top: —
+          </span>
+        </div>
+      </div>
+
+      <!-- KPI 3: Net Savings & Average Savings Rate -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm hover:shadow-md transition-shadow">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Net Savings</span>
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-[#10B981] flex items-center justify-center">
+            <i data-lucide="piggy-bank" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="kpi-savings" class="font-display text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">₹0</div>
+        <div class="mt-2 flex items-center gap-1.5">
+          <span id="kpi-savings-rate-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 tabular-nums">
+            Avg Rate: 0%
+          </span>
+        </div>
+      </div>
+
+      <!-- KPI 4: Next-Month Predicted Budget -->
+      <div class="rounded-2xl bg-gradient-to-br from-[#4F46E5] to-indigo-700 text-white p-5 shadow-md shadow-indigo-500/20">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-100">Next-Month Budget</span>
+          <div class="w-9 h-9 rounded-xl bg-white/15 text-white flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="kpi-forecast" class="font-display text-2xl font-extrabold tabular-nums">₹0</div>
+        <div class="mt-2 flex items-center gap-1.5">
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/20 text-white backdrop-blur-sm">
+            <i data-lucide="activity" class="w-3 h-3"></i>
+            3-Month Moving Average
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Visual Analytics Grid (Charts) -->
+    <section class="print-break-inside grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Chart 1 (Left, 2 cols): Monthly Income, Expenses, Savings -->
+      <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Monthly Cash-Flow Trend</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Grouped Income &amp; Expenses bars overlaid with Net Savings trajectory</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+            Module 2 Analytics
+          </span>
+        </div>
+        <div class="relative h-72 w-full">
+          <canvas id="monthlyChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 2 (Right, 1 col): Expenditure Breakdown Doughnut -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm flex flex-col">
+        <div class="mb-4">
+          <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Expenditure by Category</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Whole-word regex categorization share</p>
+        </div>
+        <div class="relative h-48 w-full flex items-center justify-center">
+          <canvas id="categoryChart"></canvas>
+        </div>
+        <div id="category-legend" class="mt-4 space-y-2 text-xs overflow-y-auto max-h-40 pr-1"></div>
+      </div>
+    </section>
+
+    <!-- Section 5: 50/30/20 Financial Rule Tracker -->
+    <section class="print-break-inside rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+        <div>
+          <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">50 / 30 / 20 Financial Rule Tracker</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Actual income allocation benchmarked against classic personal finance targets</p>
+        </div>
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-[#4F46E5] dark:text-indigo-300">
+          Module 4 Benchmark
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Needs -->
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-sm font-bold text-slate-800 dark:text-slate-100">Needs <span class="text-xs font-medium text-slate-500 dark:text-slate-400">(Target &le; 50%)</span></span>
+            <span id="rule-needs-pct" class="text-sm font-extrabold tabular-nums">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-2">
+            <div id="rule-needs-bar" class="h-full rounded-full transition-all duration-500 bg-[#10B981]" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <span>Housing, Food, Utilities, Transport, Education, Health</span>
+            <span id="rule-needs-amt" class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums ml-2 shrink-0">₹0</span>
+          </div>
+        </div>
+
+        <!-- Wants -->
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-sm font-bold text-slate-800 dark:text-slate-100">Wants <span class="text-xs font-medium text-slate-500 dark:text-slate-400">(Target &le; 30%)</span></span>
+            <span id="rule-wants-pct" class="text-sm font-extrabold tabular-nums">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-2">
+            <div id="rule-wants-bar" class="h-full rounded-full transition-all duration-500 bg-[#10B981]" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <span>Entertainment, Other Discretionary</span>
+            <span id="rule-wants-amt" class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums ml-2 shrink-0">₹0</span>
+          </div>
+        </div>
+
+        <!-- Savings -->
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-sm font-bold text-slate-800 dark:text-slate-100">Savings <span class="text-xs font-medium text-slate-500 dark:text-slate-400">(Target &ge; 20%)</span></span>
+            <span id="rule-savings-pct" class="text-sm font-extrabold tabular-nums">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-2">
+            <div id="rule-savings-bar" class="h-full rounded-full transition-all duration-500 bg-[#10B981]" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <span>Net Monthly Cash Surplus</span>
+            <span id="rule-savings-amt" class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums ml-2 shrink-0">₹0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Forecasting & Back-Test Comparison + Category Budget -->
+    <section class="print-break-inside grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Left Card: Next-Month Category-Wise Budget Table -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Next-Month Category-Wise Budget</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">3-month trailing mean per category, rounded to whole rupees</p>
+          </div>
+          <span id="cat-budget-total-pill" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-[#4F46E5] dark:text-indigo-300 tabular-nums">
+            Total: ₹0
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-left text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="py-2.5 font-semibold">Category</th>
+                <th class="py-2.5 font-semibold text-right">Share</th>
+                <th class="py-2.5 font-semibold text-right">Allocated Budget</th>
+              </tr>
+            </thead>
+            <tbody id="category-budget-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+            <tfoot>
+              <tr class="border-t-2 border-slate-200 dark:border-slate-700 font-bold text-slate-900 dark:text-white">
+                <td class="pt-3">Total Recommended Budget</td>
+                <td class="pt-3 text-right tabular-nums text-xs text-slate-500">100%</td>
+                <td id="category-budget-sum" class="pt-3 text-right tabular-nums text-[#4F46E5] dark:text-indigo-400">₹0</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right Card: Rolling-Origin Back-Test Model Comparison -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Rolling-Origin Back-Test Comparison</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">One-step-ahead walk-forward evaluation (min_train = 3 months)</p>
+            </div>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+              Module 3 ML
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-left text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th class="py-2.5 font-semibold">Forecasting Model</th>
+                  <th class="py-2.5 font-semibold text-right">MAE (₹)</th>
+                  <th class="py-2.5 font-semibold text-right">MAPE (%)</th>
+                </tr>
+              </thead>
+              <tbody id="backtest-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="mt-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-3.5 text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2.5">
+          <i data-lucide="info" class="w-4 h-4 text-[#4F46E5] dark:text-indigo-400 shrink-0 mt-0.5"></i>
+          <p>
+            Rolling-origin cross-validation tests each model strictly on unseen future months without look-ahead leakage.
+            The lowest-MAE model powers the Next-Month Budget prediction.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 7: Explainable AI Coach & Hallucination Validator -->
+    <section class="print-break-inside rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-[#10B981] flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Explainable AI Coach</h3>
+              <span id="advice-verified-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                100% Number-Verified (Zero Hallucination)
+              </span>
+            </div>
+            <p id="advice-source-label" class="text-xs text-slate-500 dark:text-slate-400">
+              Deterministic Rule-Based Advisor &bull; Strictly grounded in verified DATA &amp; GUIDELINE
+            </p>
+          </div>
+        </div>
+
+        <div class="no-print flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
+            <i data-lucide="key-round" class="w-3.5 h-3.5 text-slate-400"></i>
+            <input id="llm-api-key" type="password" placeholder="Optional Gemini API Key"
+              class="bg-transparent text-xs text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none w-40" />
+            <button id="btn-regenerate-advice" type="button"
+              class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#4F46E5] hover:bg-indigo-700 text-white transition cursor-pointer">
+              Run
+            </button>
+          </div>
+
+          <button id="btn-toggle-prompt" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">
+            <i data-lucide="code-2" class="w-3.5 h-3.5 text-[#4F46E5] dark:text-indigo-400"></i>
+            <span>View Engineered Prompt</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3 Grounded Advice Points -->
+      <div id="advice-points-container" class="space-y-2.5 mb-4"></div>
+
+      <!-- 1 Warning / Disclaimer Line -->
+      <div id="advice-disclaimer" class="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/70 px-4 py-3 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5">
+        <i data-lucide="alert-triangle" class="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5"></i>
+        <span id="advice-disclaimer-text"></span>
+      </div>
+
+      <!-- Expandable Engineered Prompt Drawer -->
+      <div id="prompt-drawer" class="hidden mt-4 rounded-xl bg-slate-950 text-slate-100 p-4 border border-slate-800 overflow-x-auto">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">
+            Structured Prompt Template (ROLE &bull; DATA &bull; GUIDELINE &bull; RULES &bull; STRUCTURE &bull; EXAMPLE)
+          </span>
+          <button id="btn-copy-prompt" type="button" class="text-[11px] px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">
+            Copy Prompt
+          </button>
+        </div>
+        <pre id="engineered-prompt-text" class="text-xs leading-relaxed font-mono whitespace-pre-wrap text-slate-200"></pre>
+      </div>
+    </section>
+
+    <!-- Section 8: Clean Transaction Explorer Table -->
+    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Clean Transaction Explorer</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Showing <span id="tx-visible-count" class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">0</span>
+            of <span id="tx-total-count" class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">0</span> verified transactions
+          </p>
+        </div>
+
+        <div class="no-print flex flex-wrap items-center gap-2">
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="tx-search" type="text" placeholder="Search description or date..."
+              class="pl-8 pr-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+          </div>
+
+          <select id="tx-category-filter"
+            class="px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]">
+            <option value="ALL">All Categories</option>
+          </select>
+
+          <select id="tx-type-filter"
+            class="px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]">
+            <option value="ALL">All Types</option>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-96 overflow-y-auto rounded-xl border border-slate-200/70 dark:border-slate-800">
+        <table class="w-full text-sm">
+          <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800/95 backdrop-blur-sm z-10">
+            <tr class="border-b border-slate-200 dark:border-slate-700 text-left text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <th class="px-4 py-3 font-semibold">Date</th>
+              <th class="px-4 py-3 font-semibold">Description</th>
+              <th class="px-4 py-3 font-semibold">Category</th>
+              <th class="px-4 py-3 font-semibold">Type</th>
+              <th class="px-4 py-3 font-semibold text-right">Amount (₹)</th>
+            </tr>
+          </thead>
+          <tbody id="tx-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Hallucination Guard Demo Modal -->
+  <div id="hallucination-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-[#F59E0B] flex items-center justify-center">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Zero-Hallucination Guard Simulator</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Tests regex number verification against the grounded DATA &amp; GUIDELINE prompt</p>
+          </div>
+        </div>
+        <button id="btn-close-modal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label for="hallucination-input" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Simulated Candidate LLM Output
+          </label>
+          <div class="flex gap-2">
+            <button id="btn-preset-fake" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 cursor-pointer">
+              Inject Hallucinated Numbers
+            </button>
+            <button id="btn-preset-valid" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 cursor-pointer">
+              Load Grounded Output
+            </button>
+          </div>
+        </div>
+
+        <textarea id="hallucination-input" rows="4"
+          class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"></textarea>
+
+        <div class="flex justify-end">
+          <button id="btn-run-guard" type="button"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#4F46E5] hover:bg-indigo-700 text-white shadow-sm transition cursor-pointer">
+            <i data-lucide="scan-search" class="w-3.5 h-3.5"></i>
+            <span>Validate Against Grounded Prompt</span>
+          </button>
+        </div>
+
+        <div id="hallucination-result-box" class="hidden rounded-xl border p-4 space-y-2.5 text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---- Global State & Formatting Helpers ----
+    let appState = null;
+    let monthlyChartInstance = null;
+    let categoryChartInstance = null;
+
+    const inrFormatter = new Intl.NumberFormat('en-IN', {
+      maximumFractionDigits: 0
+    });
+
+    function fmtINR(val) {
+      const n = Math.round(Number(val) || 0);
+      return (n < 0 ? '-₹' : '₹') + inrFormatter.format(Math.abs(n));
+    }
+
+    const CATEGORY_COLORS = {
+      Housing: '#4F46E5',
+      Food: '#10B981',
+      Utilities: '#0EA5E9',
+      Transport: '#F59E0B',
+      Education: '#8B5CF6',
+      Entertainment: '#EC4899',
+      Health: '#14B8A6',
+      Other: '#64748B',
+      Income: '#059669'
+    };
+
+    const CATEGORY_BADGE_CLASSES = {
+      Housing: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-300 dark:border-indigo-800',
+      Food: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800',
+      Utilities: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800',
+      Transport: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800',
+      Education: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/70 dark:text-violet-300 dark:border-violet-800',
+      Entertainment: 'bg-pink-50 text-pink-700 border-pink-200 dark:bg-pink-950/70 dark:text-pink-300 dark:border-pink-800',
+      Health: 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/70 dark:text-teal-300 dark:border-teal-800',
+      Other: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+      Income: 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-700'
+    };
+
+    function showToast(message, variant = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 dark:bg-slate-800 text-white border border-slate-700'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg transition-opacity duration-300 ${colors[variant] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ---- Theme Management ----
+    function isDarkMode() {
+      return document.documentElement.classList.contains('dark');
+    }
+
+    function applyTheme(dark) {
+      document.documentElement.classList.toggle('dark', dark);
+      document.getElementById('theme-icon-moon').classList.toggle('hidden', dark);
+      document.getElementById('theme-icon-sun').classList.toggle('hidden', !dark);
+      localStorage.setItem('budget_planner_theme', dark ? 'dark' : 'light');
+      if (appState) {
+        renderCharts(appState);
+      }
+    }
+
+    // ---- Render Functions ----
+    function renderDashboard(data) {
+      appState = data;
+      const { audit, findings, monthly_summary, category_share, category_budget, category_budget_total, forecast_next_month, backtest, advice, transactions } = data;
+
+      // 1. Audit Banner
+      document.getElementById('audit-rows-in').textContent = audit.rows_in;
+      document.getElementById('audit-invalid').textContent = audit.invalid_removed;
+      document.getElementById('audit-dupes').textContent = audit.duplicates_removed;
+      document.getElementById('audit-rows-out').textContent = audit.rows_out;
+      document.getElementById('audit-summary-text').textContent = `${audit.rows_in} → ${audit.rows_out} clean rows`;
+
+      // 2. Top 4 KPI Cards
+      document.getElementById('kpi-income').textContent = fmtINR(findings.total_income);
+      document.getElementById('kpi-months-badge').textContent = `${findings.months_count} Months Verified`;
+
+      document.getElementById('kpi-expenses').textContent = fmtINR(findings.total_expense);
+      document.getElementById('kpi-top-cat-badge').textContent = `Top: ${findings.top_category} (${findings.top_category_pct}%)`;
+
+      document.getElementById('kpi-savings').textContent = fmtINR(findings.net_savings);
+      document.getElementById('kpi-savings-rate-badge').textContent = `Avg Rate: ${findings.avg_savings_rate_pct}%`;
+
+      document.getElementById('kpi-forecast').textContent = fmtINR(forecast_next_month);
+
+      // 3. Charts
+      renderCharts(data);
+
+      // 4. 50/30/20 Rule Tracker
+      renderRuleBar('needs', findings.needs_pct, findings.needs_amount, findings.needs_pct <= 50);
+      renderRuleBar('wants', findings.wants_pct, findings.wants_amount, findings.wants_pct <= 30);
+      renderRuleBar('savings', findings.savings_pct, findings.net_savings, findings.savings_pct >= 20);
+
+      // 5. Category Budget Table
+      const budgetTbody = document.getElementById('category-budget-tbody');
+      budgetTbody.innerHTML = '';
+      const totalBudgetVal = category_budget_total || Object.values(category_budget).reduce((a, b) => a + b, 0);
+      Object.entries(category_budget).forEach(([cat, amt]) => {
+        const share = totalBudgetVal > 0 ? ((amt / totalBudgetVal) * 100).toFixed(1) : '0.0';
+        const badgeCls = CATEGORY_BADGE_CLASSES[cat] || CATEGORY_BADGE_CLASSES.Other;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2.5">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeCls}">${escapeHtml(cat)}</span>
+          </td>
+          <td class="py-2.5 text-right text-xs text-slate-500 dark:text-slate-400 tabular-nums">${share}%</td>
+          <td class="py-2.5 text-right font-semibold text-slate-800 dark:text-slate-100 tabular-nums">${fmtINR(amt)}</td>
+        `;
+        budgetTbody.appendChild(tr);
+      });
+      document.getElementById('category-budget-sum').textContent = fmtINR(totalBudgetVal);
+      document.getElementById('cat-budget-total-pill').textContent = `Total: ${fmtINR(totalBudgetVal)}`;
+
+      // 6. Back-test Table
+      const btTbody = document.getElementById('backtest-tbody');
+      btTbody.innerHTML = '';
+      backtest.forEach((row) => {
+        const tr = document.createElement('tr');
+        tr.className = row.is_best ? 'bg-emerald-50/60 dark:bg-emerald-950/30' : '';
+        const bestBadge = row.is_best
+          ? `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700">Best Model Selected</span>`
+          : '';
+        tr.innerHTML = `
+          <td class="py-3 font-medium text-slate-800 dark:text-slate-100">${escapeHtml(row.model)}${bestBadge}</td>
+          <td class="py-3 text-right font-semibold tabular-nums text-slate-800 dark:text-slate-100">${fmtINR(row.mae)}</td>
+          <td class="py-3 text-right font-semibold tabular-nums text-slate-700 dark:text-slate-200">${Number(row.mape).toFixed(2)}%</td>
+        `;
+        btTbody.appendChild(tr);
+      });
+
+      // 7. Explainable AI Coach
+      const adviceContainer = document.getElementById('advice-points-container');
+      adviceContainer.innerHTML = '';
+      (advice.advice_points || []).forEach((pt) => {
+        const card = document.createElement('div');
+        card.className = 'rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 px-4 py-3 text-sm text-slate-700 dark:text-slate-200 leading-relaxed';
+        card.textContent = pt;
+        adviceContainer.appendChild(card);
+      });
+      document.getElementById('advice-disclaimer-text').textContent = advice.disclaimer || '';
+      document.getElementById('engineered-prompt-text').textContent = advice.prompt || '';
+
+      const sourceLabel = document.getElementById('advice-source-label');
+      if (advice.source === 'external_llm_verified') {
+        sourceLabel.textContent = 'External Gemini LLM Output • Passed Zero-Hallucination Verification';
+      } else if (advice.hallucination_blocked) {
+        sourceLabel.textContent = `External LLM Hallucination Blocked (${advice.blocked_numbers.join(', ')}) • Auto-Fallback to Verified Advisor`;
+      } else {
+        sourceLabel.textContent = 'Deterministic Rule-Based Advisor • Strictly grounded in verified DATA & GUIDELINE';
+      }
+
+      // 8. Transactions Explorer Filter Options & Table
+      const catFilter = document.getElementById('tx-category-filter');
+      const prevCat = catFilter.value;
+      const uniqueCats = Array.from(new Set(transactions.map((t) => t.category))).sort();
+      catFilter.innerHTML = '<option value="ALL">All Categories</option>';
+      uniqueCats.forEach((cat) => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        catFilter.appendChild(opt);
+      });
+      if (uniqueCats.includes(prevCat)) {
+        catFilter.value = prevCat;
+      }
+
+      document.getElementById('tx-total-count').textContent = transactions.length;
+      renderTransactionsTable();
+
+      lucide.createIcons();
+    }
+
+    function renderRuleBar(kind, pct, amt, isHealthy) {
+      const pctEl = document.getElementById(`rule-${kind}-pct`);
+      const barEl = document.getElementById(`rule-${kind}-bar`);
+      const amtEl = document.getElementById(`rule-${kind}-amt`);
+
+      const numericPct = Math.max(0, Number(pct) || 0);
+      pctEl.textContent = `${numericPct.toFixed(2)}%`;
+      amtEl.textContent = fmtINR(amt);
+
+      let colorClass = 'bg-[#10B981]';
+      let textClass = 'text-emerald-600 dark:text-emerald-400';
+
+      if (!isHealthy) {
+        const severe = kind === 'savings' ? numericPct < 10 : numericPct > (kind === 'needs' ? 60 : 40);
+        colorClass = severe ? 'bg-[#F43F5E]' : 'bg-[#F59E0B]';
+        textClass = severe ? 'text-[#F43F5E]' : 'text-[#F59E0B]';
+      }
+
+      pctEl.className = `text-sm font-extrabold tabular-nums ${textClass}`;
+      barEl.className = `h-full rounded-full transition-all duration-500 ${colorClass}`;
+      barEl.style.width = `${Math.min(100, numericPct)}%`;
+    }
+
+    function renderCharts(data) {
+      const dark = isDarkMode();
+      const textColor = dark ? '#CBD5E1' : '#475569';
+      const gridColor = dark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.06)';
+
+      // Monthly Grouped Bar + Line Chart
+      const mCtx = document.getElementById('monthlyChart').getContext('2d');
+      if (monthlyChartInstance) monthlyChartInstance.destroy();
+
+      const labels = data.monthly_summary.map((r) => r.month);
+      const incomes = data.monthly_summary.map((r) => r.income);
+      const expenses = data.monthly_summary.map((r) => r.expense);
+      const savings = data.monthly_summary.map((r) => r.savings);
+
+      monthlyChartInstance = new Chart(mCtx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Income (₹)',
+              data: incomes,
+              backgroundColor: '#10B981',
+              borderRadius: 6,
+              barPercentage: 0.72,
+              order: 2
+            },
+            {
+              label: 'Expenses (₹)',
+              data: expenses,
+              backgroundColor: '#F43F5E',
+              borderRadius: 6,
+              barPercentage: 0.72,
+              order: 2
+            },
+            {
+              label: 'Net Savings (₹)',
+              data: savings,
+              type: 'line',
+              borderColor: '#4F46E5',
+              backgroundColor: 'rgba(79, 70, 229, 0.12)',
+              borderWidth: 2.5,
+              pointRadius: 4,
+              pointBackgroundColor: '#4F46E5',
+              tension: 0.3,
+              fill: false,
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { color: textColor, usePointStyle: true, boxWidth: 8, font: { size: 12, weight: '600' } }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${fmtINR(ctx.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: textColor, font: { size: 11 } }
+            },
+            y: {
+              grid: { color: gridColor },
+              ticks: {
+                color: textColor,
+                font: { size: 11 },
+                callback: (v) => fmtINR(v)
+              }
+            }
+          }
+        }
+      });
+
+      // Category Doughnut Chart
+      const cCtx = document.getElementById('categoryChart').getContext('2d');
+      if (categoryChartInstance) categoryChartInstance.destroy();
+
+      const cats = data.category_share;
+      const catLabels = cats.map((c) => c.category);
+      const catAmounts = cats.map((c) => c.amount);
+      const catColors = catLabels.map((c) => CATEGORY_COLORS[c] || '#64748B');
+
+      categoryChartInstance = new Chart(cCtx, {
+        type: 'doughnut',
+        data: {
+          labels: catLabels,
+          datasets: [{
+            data: catAmounts,
+            backgroundColor: catColors,
+            borderWidth: 2,
+            borderColor: dark ? '#0F172A' : '#FFFFFF',
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const item = cats[ctx.dataIndex];
+                  return `${item.category}: ${fmtINR(item.amount)} (${item.share_pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // Custom Category Legend
+      const legendEl = document.getElementById('category-legend');
+      legendEl.innerHTML = '';
+      cats.forEach((c) => {
+        const swatch = CATEGORY_COLORS[c.category] || '#64748B';
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2';
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${swatch}"></span>
+            <span class="truncate font-medium text-slate-700 dark:text-slate-200">${escapeHtml(c.category)}</span>
+          </div>
+          <div class="shrink-0 tabular-nums text-slate-600 dark:text-slate-300">
+            <span class="font-semibold">${fmtINR(c.amount)}</span>
+            <span class="text-slate-400 ml-1">(${c.share_pct}%)</span>
+          </div>
+        `;
+        legendEl.appendChild(row);
+      });
+    }
+
+    function renderTransactionsTable() {
+      if (!appState) return;
+      const query = document.getElementById('tx-search').value.trim().toLowerCase();
+      const catFilter = document.getElementById('tx-category-filter').value;
+      const typeFilter = document.getElementById('tx-type-filter').value;
+
+      const filtered = appState.transactions.filter((tx) => {
+        const matchesQuery = !query || tx.description.toLowerCase().includes(query) || tx.date.includes(query);
+        const matchesCat = catFilter === 'ALL' || tx.category === catFilter;
+        const matchesType = typeFilter === 'ALL' || tx.type === typeFilter;
+        return matchesQuery && matchesCat && matchesType;
+      });
+
+      document.getElementById('tx-visible-count').textContent = filtered.length;
+      const tbody = document.getElementById('tx-tbody');
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-xs text-slate-400">No matching transactions found.</td></tr>`;
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      filtered.forEach((tx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors';
+        const catCls = CATEGORY_BADGE_CLASSES[tx.category] || CATEGORY_BADGE_CLASSES.Other;
+        const isIncome = tx.type === 'income';
+        const typeCls = isIncome
+          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+          : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300';
+        const amtCls = isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-100';
+
+        tr.innerHTML = `
+          <td class="px-4 py-2.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">${escapeHtml(tx.date)}</td>
+          <td class="px-4 py-2.5 text-xs font-medium text-slate-800 dark:text-slate-100 capitalize">${escapeHtml(tx.description)}</td>
+          <td class="px-4 py-2.5 whitespace-nowrap">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${catCls}">${escapeHtml(tx.category)}</span>
+          </td>
+          <td class="px-4 py-2.5 whitespace-nowrap">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${typeCls}">${escapeHtml(tx.type)}</span>
+          </td>
+          <td class="px-4 py-2.5 text-right text-xs font-bold tabular-nums ${amtCls} whitespace-nowrap">${isIncome ? '+' : ''}${fmtINR(tx.amount)}</td>
+        `;
+        fragment.appendChild(tr);
+      });
+      tbody.appendChild(fragment);
+    }
+
+    // ---- API Calls ----
+    async function loadSampleData(apiKey = null) {
+      try {
+        const res = await fetch('/api/sample', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ api_key: apiKey || null })
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || 'Failed to load sample data');
+        }
+        const data = await res.json();
+        renderDashboard(data);
+        showToast('Loaded 6-month synthetic dataset & recalculated analytics.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function uploadCsvFile(file) {
+      const formData = new FormData();
+      formData.append('file', file);
+      const apiKey = document.getElementById('llm-api-key').value.trim();
+      if (apiKey) {
+        formData.append('api_key', apiKey);
+      }
+
+      try {
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData
+        });
+        const payload = await res.json();
+        if (!res.ok) {
+          throw new Error(payload.detail || 'CSV upload failed');
+        }
+        renderDashboard(payload);
+        showToast(`Processed "${file.name}" (${payload.audit.rows_out} clean rows).`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function runHallucinationCheck() {
+      const text = document.getElementById('hallucination-input').value;
+      const resultBox = document.getElementById('hallucination-result-box');
+
+      try {
+        const res = await fetch('/api/test-hallucination', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text,
+            prompt: appState?.advice?.prompt || null
+          })
+        });
+        const data = await res.json();
+        resultBox.classList.remove('hidden');
+
+        if (data.valid) {
+          resultBox.className = 'rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 p-4 space-y-2 text-xs text-emerald-900 dark:text-emerald-200';
+          resultBox.innerHTML = `
+            <div class="font-bold flex items-center gap-1.5">
+              <span>&#10004; PASSED ZERO-HALLUCINATION GUARD</span>
+            </div>
+            <p>${escapeHtml(data.message)}</p>
+            <div><strong>Verified Numbers:</strong> ${data.extracted_numbers.length ? data.extracted_numbers.map(n => `<code class="px-1.5 py-0.5 rounded bg-emerald-200/70 dark:bg-emerald-900 mr-1">${escapeHtml(n)}</code>`).join('') : 'None'}</div>
+          `;
+        } else {
+          resultBox.className = 'rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 p-4 space-y-2 text-xs text-rose-900 dark:text-rose-200';
+          resultBox.innerHTML = `
+            <div class="font-bold flex items-center gap-1.5">
+              <span>&#9888; HALLUCINATION BLOCKED</span>
+            </div>
+            <p>${escapeHtml(data.message)}</p>
+            <div><strong>Flagged Fake Numbers:</strong> ${data.hallucinated_numbers.map(n => `<code class="px-1.5 py-0.5 rounded bg-rose-200 dark:bg-rose-900 text-rose-900 dark:text-rose-100 font-bold mr-1">${escapeHtml(n)}</code>`).join('')}</div>
+            <div class="pt-2 border-t border-rose-200 dark:border-rose-800">
+              <strong>Auto-Fallback Verified Advice:</strong>
+              <pre class="mt-1 whitespace-pre-wrap font-sans text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-900/80 p-2.5 rounded-lg">${escapeHtml(data.fallback_advice || '')}</pre>
+            </div>
+          `;
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    // ---- Event Listeners ----
+    document.addEventListener('DOMContentLoaded', () => {
+      const savedTheme = localStorage.getItem('budget_planner_theme');
+      if (savedTheme === 'dark') {
+        applyTheme(true);
+      } else {
+        applyTheme(false);
+      }
+
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        applyTheme(!isDarkMode());
+      });
+
+      document.getElementById('btn-sample').addEventListener('click', () => {
+        const key = document.getElementById('llm-api-key').value.trim();
+        loadSampleData(key || null);
+      });
+
+      document.getElementById('btn-regenerate-advice').addEventListener('click', () => {
+        const key = document.getElementById('llm-api-key').value.trim();
+        loadSampleData(key || null);
+      });
+
+      const fileInput = document.getElementById('csv-file-input');
+      document.getElementById('btn-upload').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          uploadCsvFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+      document.getElementById('btn-toggle-prompt').addEventListener('click', () => {
+        document.getElementById('prompt-drawer').classList.toggle('hidden');
+      });
+
+      document.getElementById('btn-copy-prompt').addEventListener('click', async () => {
+        const txt = document.getElementById('engineered-prompt-text').textContent;
+        await navigator.clipboard.writeText(txt);
+        showToast('Engineered prompt copied to clipboard.', 'info');
+      });
+
+      document.getElementById('tx-search').addEventListener('input', renderTransactionsTable);
+      document.getElementById('tx-category-filter').addEventListener('change', renderTransactionsTable);
+      document.getElementById('tx-type-filter').addEventListener('change', renderTransactionsTable);
+
+      // Hallucination Modal
+      const modal = document.getElementById('hallucination-modal');
+      const setFakePreset = () => {
+        document.getElementById('hallucination-input').value =
+          '1. Cut Food spending by Rs. 99999 next month to reach a 78.5% savings rate.\n' +
+          '2. Reduce Housing rent to Rs. 4500 immediately.\n' +
+          '3. Allocate Rs. 15000 toward speculative crypto assets.';
+        document.getElementById('hallucination-result-box').classList.add('hidden');
+      };
+
+      document.getElementById('btn-hallucination').addEventListener('click', () => {
+        setFakePreset();
+        modal.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-modal').addEventListener('click', () => {
+        modal.classList.add('hidden');
+      });
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.add('hidden');
+      });
+      document.getElementById('btn-preset-fake').addEventListener('click', setFakePreset);
+      document.getElementById('btn-preset-valid').addEventListener('click', () => {
+        document.getElementById('hallucination-input').value = appState?.advice?.advice_text || '';
+        document.getElementById('hallucination-result-box').classList.add('hidden');
+      });
+      document.getElementById('btn-run-guard').addEventListener('click', runHallucinationCheck);
+
+      // Initial load
+      loadSampleData();
+    });
+  </script>
+</body>
+</html>
